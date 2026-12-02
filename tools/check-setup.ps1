@@ -408,7 +408,7 @@ function Set-CheckList {
         if ($text -match '版\s+=>\s*\S*\d+\.\d+') {
             if ($text -match 'claude => .*\\\.local\\bin\\' -and $text -match 'User PATH への登録 => なし') {
                 Write-Mark '注意' 'このターミナルでは使えるが、User PATH に登録されていない。開き直すと見つからなくなる'
-                Write-Fix '01-01 手順1 の「claude の置き場を PATH に追加する」コマンドを実行する'
+                Write-Fix '01-01 手順1 の操作2（claude のインストール先のフォルダを、PATH に追加する）のコマンドを実行する'
                 return '注意'
             }
             Write-Mark 'OK' '使える'
@@ -416,7 +416,7 @@ function Set-CheckList {
         }
         if ($text -match '実体\s+=> .*claude\.exe') {
             Write-Mark 'NG' 'インストールはされているが、このターミナルから見つからない'
-            Write-Fix '01-01 手順1 の「claude の置き場を PATH に追加する」コマンドを最後の行まで実行する'
+            Write-Fix '01-01 手順1 の操作2（claude のインストール先のフォルダを、PATH に追加する）のコマンドを最後の行まで実行する'
         } else {
             Write-Mark 'NG' 'インストールされていない'
             Write-Fix '01-01 手順1 のインストールからやり直す。エラーが出たら講師に申し出る'

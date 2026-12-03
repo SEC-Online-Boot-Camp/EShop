@@ -15,10 +15,10 @@ class TestSeed:
         users = {u.email: u.member_rank for u in db_session.query(User).all()}
         assert users["taro@example.com"] == "general"
         assert users["hanako@example.com"] == "gold"
-        assert db_session.query(Coupon).count() == 6
+        assert db_session.query(Coupon).count() == 3
 
         out = capsys.readouterr().out
-        assert "ユーザー2件・商品5件・クーポン6件を投入しました。" in out
+        assert "ユーザー2件・商品5件・クーポン3件を投入しました。" in out
 
     def test_seed_is_idempotent_when_data_already_exists(
         self, db_session, monkeypatch, capsys
@@ -49,10 +49,10 @@ class TestSeed:
         seed_module.seed()
 
         assert db_session.query(User).count() == 1
-        assert db_session.query(Coupon).count() == 6
+        assert db_session.query(Coupon).count() == 3
 
         out = capsys.readouterr().out
-        assert "クーポン6件を投入しました。" in out
+        assert "クーポン3件を投入しました。" in out
 
     def test_seed_inserts_specific_products(self, db_session, monkeypatch):
         """Verify that products have specific names, prices, categories, and sale status."""

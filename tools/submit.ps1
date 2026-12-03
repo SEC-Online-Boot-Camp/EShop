@@ -5,7 +5,7 @@
     04-01 の「No.4 開始」のコミットより後の部分）を、
     デスクトップの「<日時>.zip」にまとめる。提出に要るファイルがあるかも確かめる。
     コミットしていない変更（追跡していない新しいファイルを含む）があれば、zip を作らずに止める。
-    No.4 で変えないはずの所（クーポンの要件整理・試験観点シートのクーポンの節・事業部の要望）が変わっていれば警告する。
+    No.4 で変えないはずの所（No.2 の要件整理・試験観点シートの No.3 までのクーポンの節（9章）・事業部の要望）が変わっていれば警告する。
     読み取りだけで、EShop の中のファイルは変えない。ネットワークにはつながない（アップロードはしない）。
     作った zip は、受講者が提出先の自分のフォルダへ、ブラウザでアップロードする。
 
@@ -26,14 +26,14 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 # 提出に要るファイル（EShop のルートからの相対パス）
 $required = @(
-    'docs/要件整理-注文キャンセル.md',
+    'docs/要件整理-クーポン次の版.md',
     'docs/基本設計書.md',
     'docs/試験観点シート.md',
     'docs/セキュリティチェックシート.md',
     'CLAUDE.md'
 )
 # No.4 で作るテスト（04-04 の指定の名前）。別の名前で作っていても、配布の版に無いテストのファイルがあれば、それを出す
-$expectedTest = 'backend/tests/integration/test_order_cancel.py'
+$expectedTest = 'backend/tests/integration/test_coupon_next.py'
 # zip に入れないフォルダ（名前で判定する）とファイル（パターン）
 $skipDirs  = @('.venv', 'venv', '__pycache__', '.pytest_cache', 'node_modules', '.mutmut-cache', 'htmlcov')
 $skipFiles = @('*.db', '*.pyc', '.coverage')
@@ -122,7 +122,7 @@ if ($newTests.Count -eq 0) {
 }
 
 # 3b. 書く場所を間違えていないかを確かめる（警告だけで、zip は作る）。
-# No.4 の成果物は、新しいファイルか新しい節に書く。クーポンの分（No.2・No.3 で書いたもの）と事業部の要望は変えない。
+# No.4 の成果物は、新しいファイルか新しい節に書く。No.2・No.3 で書いたクーポンの分と事業部の要望は変えない。
 # 「No.4 開始」のコミットと今を比べる。コミットが見つからないときは確かめない
 $startCommit = "$(Invoke-GitUtf8 -C $root log -1 --format=%H -E '--grep=^No\.4 (開始|start)$')".Trim()
 $misplaced = @()
@@ -132,12 +132,13 @@ if ($startCommit) {
     foreach ($f in @('docs/要件整理.md', 'docs/事業部の要望.md')) {
         if ($changed -contains $f) { $misplaced += "$f（No.4 では変えないファイル）" }
     }
-    # 試験観点シートは、クーポンの節（「## 9. クーポン」から次の「## 」の前まで）だけを比べる
+    # 試験観点シートは、No.3 までのクーポンの節（「## 9. クーポン」から次の「## 」の前まで）だけを比べる。
+    # No.4 で足すクーポンの次の版の節（10章など）は比べない
     function Get-CouponSection([string[]]$lines) {
         $out = New-Object System.Collections.Generic.List[string]
         $in = $false
         foreach ($l in $lines) {
-            if ($l -match '^## ') { $in = ($l -match '^## \d+\.\s*クーポン') }
+            if ($l -match '^## ') { $in = ($l -match '^## 9\.\s*クーポン') }
             if ($in) { $out.Add($l.TrimEnd()) }
         }
         # 節の終わりの空行の数は比べない
@@ -150,14 +151,14 @@ if ($startCommit) {
     $before = if ($inStart) { @(Invoke-GitUtf8 -C $root show "${startCommit}:$sheet") } else { @() }
     $after = if ($inHead) { @(Invoke-GitUtf8 -C $root show "HEAD:$sheet") } else { @() }
     if ($before.Count -gt 0 -and $after.Count -gt 0 -and (Get-CouponSection $before) -ne (Get-CouponSection $after)) {
-        $misplaced += 'docs/試験観点シート.md のクーポンの節（注文キャンセルは新しい節に書く）'
+        $misplaced += 'docs/試験観点シート.md の 9章（クーポンの次の版は新しい節に書く）'
     }
 }
 if ($misplaced.Count -gt 0) {
     Write-Host ''
     Write-Host '--- 書く場所の確認 ---'
     foreach ($m in $misplaced) { Write-Host "  変わっている  $m" -ForegroundColor Yellow }
-    Write-Host '  No.4 の成果物を、クーポンの所に書いていないかを確かめる。書いていたら、正しい場所に移してコミットし、もう一度実行する。' -ForegroundColor Yellow
+    Write-Host '  No.4 の成果物を、No.3 までのクーポンの所（No.2 の要件整理・試験観点シートの 9章）に書いていないかを確かめる。書いていたら、正しい場所に移してコミットし、もう一度実行する。' -ForegroundColor Yellow
     Write-Host '  （わざと直したのなら、このまま提出してよい）' -ForegroundColor Yellow
 }
 

@@ -8,11 +8,12 @@
   "requiredDocs": [],
   "requiredTables": ["users", "products", "cart_items", "carts", "coupons", "orders", "order_items"],
   "requiredColumns": {
-    "orders": ["coupon_code", "discount_amount"]
+    "orders": ["coupon_code", "discount_amount"],
+    "coupons": ["min_purchase_amount", "usage_limit", "used_count", "valid_from", "valid_to"]
   },
-  "seedStep": "03-01 手順2",
-  "expectedTests": 87,
-  "expectedTestsByLevel": {"integration": 38, "unit": 49},
+  "seedStep": "04-01 手順2",
+  "expectedTests": 79,
+  "expectedTestsByLevel": {"integration": 35, "unit": 44},
   "testFailFix": [
     "04-01 の手順1（切り替え）の操作3で、git restore --source origin/no4-start … と git commit -m \"No.4 開始\" まで行ったかを確かめる",
     "直らなければ講師に申し出る"

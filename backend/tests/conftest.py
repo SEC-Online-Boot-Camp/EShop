@@ -112,7 +112,11 @@ def sale_product(make_product):
 
 @pytest.fixture()
 def make_coupon(db_session):
-    """任意のクーポンを作るファクトリ。"""
+    """任意のクーポンを作るファクトリ。
+
+    min_purchase_amount から下の引数は、次の版（使える条件）のために用意した列に入れる値。
+    判定はまだ書いていない。valid_from_days・valid_to_days は、今からの日数（None なら null）。
+    """
 
     def _make(
         code="TESTCODE",
@@ -120,11 +124,10 @@ def make_coupon(db_session):
         value=10,
         max_discount_amount=None,
         min_purchase_amount=0,
-        excluded_categories=None,
-        usage_limit=100,
+        usage_limit=None,
         used_count=0,
-        valid_from_days=-30,
-        valid_to_days=30,
+        valid_from_days=None,
+        valid_to_days=None,
     ):
         now = utcnow()
         coupon = Coupon(
@@ -133,11 +136,14 @@ def make_coupon(db_session):
             value=value,
             max_discount_amount=max_discount_amount,
             min_purchase_amount=min_purchase_amount,
-            excluded_categories=excluded_categories,
             usage_limit=usage_limit,
             used_count=used_count,
-            valid_from=now + timedelta(days=valid_from_days),
-            valid_to=now + timedelta(days=valid_to_days),
+            valid_from=None
+            if valid_from_days is None
+            else now + timedelta(days=valid_from_days),
+            valid_to=None
+            if valid_to_days is None
+            else now + timedelta(days=valid_to_days),
         )
         db_session.add(coupon)
         db_session.commit()
@@ -149,47 +155,26 @@ def make_coupon(db_session):
 
 @pytest.fixture()
 def sample_coupon(make_coupon):
-    """定率10%・割引上限1,000円・最低購入金額3,000円のクーポン。"""
+    """定率10%・割引上限1,000円のクーポン。"""
     return make_coupon(
         code="SPRING10",
         type="percentage",
         value=10,
         max_discount_amount=1000,
-        min_purchase_amount=3000,
     )
 
 
 @pytest.fixture()
 def fixed_coupon(make_coupon):
-    """定額500円引き・最低購入金額3,000円のクーポン。"""
-    return make_coupon(
-        code="FLAT500", type="fixed", value=500, min_purchase_amount=3000
-    )
+    """定額500円引きのクーポン。"""
+    return make_coupon(code="FLAT500", type="fixed", value=500)
 
 
 @pytest.fixture()
 def unlimited_coupon(make_coupon):
-    """発行数上限のない（usage_limit が NULL の）クーポン。"""
-    return make_coupon(code="WELCOME5", type="percentage", value=5, usage_limit=None)
-
-
-@pytest.fixture()
-def exhausted_coupon(make_coupon):
-    """発行数上限に達しているクーポン。"""
+    """定率5%・割引上限なし（max_discount_amount が NULL）のクーポン。"""
     return make_coupon(
-        code="SOLDOUT", type="fixed", value=1000, usage_limit=1, used_count=1
-    )
-
-
-@pytest.fixture()
-def expired_coupon(make_coupon):
-    """有効期限が切れているクーポン。"""
-    return make_coupon(
-        code="EXPIRED20",
-        type="percentage",
-        value=20,
-        valid_from_days=-60,
-        valid_to_days=-30,
+        code="WELCOME5", type="percentage", value=5, max_discount_amount=None
     )
 
 

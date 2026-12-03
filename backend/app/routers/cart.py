@@ -67,7 +67,7 @@ def apply_coupon(
 ):
     """クーポンをカートに適用し、割引後金額をプレビューする。
 
-    ここでは発行数の消費（used_count の加算）は行わない。消費は注文確定時。
+    適用中のクーポンがあれば上書きする。
     """
     cart_items = _get_cart_items(db, current_user)
     _, eligible_subtotal, discount = coupon_service.evaluate(
@@ -136,8 +136,7 @@ def _build_cart_out(db: Session, user: User) -> CartOut:
         try:
             _, _, discount = coupon_service.evaluate(db, cart_items, applied_code)
         except HTTPException:
-            # 適用後にカート内容や商品の状態が変わり、条件を満たさなくなった場合は
-            # 割引なしの金額を返す。確定時（POST /orders）に改めて検証する。
+            # 適用後にクーポンが見つからなくなった場合は、割引なしの金額を返す。
             discount = 0
 
     return CartOut(

@@ -29,20 +29,16 @@ def checkout(
     discount = 0
 
     if applied_code is not None:
-        # 確定時に必ず再検証する（価格変動・失効・上限到達がプレビュー後に起こり得る）。
-        _, _, discount = coupon_service.evaluate(db, cart_items, applied_code)
+        # 確定時に割引額を求め直す（価格やカートの中身がプレビュー後に変わり得る）。
+        _, _, discount = coupon_service.evaluate_for_checkout(
+            db, cart_items, applied_code
+        )
 
         expected_total = payload.expected_total if payload else None
         if expected_total is not None and expected_total != subtotal - discount:
             raise HTTPException(
                 status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
                 detail="カート内容が変更されています。金額を確認してください",
-            )
-
-        if not coupon_service.consume(db, applied_code):
-            raise HTTPException(
-                status_code=status.HTTP_409_CONFLICT,
-                detail="クーポンの発行数上限に達しています",
             )
 
     order = Order(

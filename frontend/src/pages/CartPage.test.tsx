@@ -73,21 +73,21 @@ describe('CartPage', () => {
     mockFetch({
       'GET /api/cart': () => ({ body: baseCart }),
       'POST /api/cart/coupon': () => ({
-        status: 422,
-        body: { detail: '最低購入金額を満たしていません' },
+        status: 404,
+        body: { detail: 'クーポンが見つかりません' },
       }),
     })
     renderCart()
 
-    await userEvent.type(await screen.findByLabelText('クーポンコード'), 'FLAT500')
+    await userEvent.type(await screen.findByLabelText('クーポンコード'), 'NOSUCHCODE')
     await userEvent.click(screen.getByRole('button', { name: '適用' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      '最低購入金額を満たしていません',
+      'クーポンが見つかりません',
     )
   })
 
-  it('適用中のクーポンが条件を満たさなくなったら警告を出す', async () => {
+  it('適用中のクーポンで割引されなくなったら警告を出す', async () => {
     mockFetch({
       'GET /api/cart': () => ({
         body: { ...baseCart, applied_coupon_code: 'SPRING10', discount_amount: 0 },
@@ -95,7 +95,7 @@ describe('CartPage', () => {
     })
     renderCart()
 
-    expect(await screen.findByText(/適用条件を満たしていません/)).toBeInTheDocument()
+    expect(await screen.findByText(/割引されません/)).toBeInTheDocument()
   })
 
   it('注文確定時に表示中の支払金額を expected_total として送る', async () => {

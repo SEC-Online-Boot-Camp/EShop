@@ -3,12 +3,13 @@
 AI活用入門講座（SW編）で使用する、既存ECサイトを模したFastAPIアプリケーションです。
 
 > **このブランチ（`no4-start`）は、No.4を全員が同じ状態から始めるためのものです。**
-> `coupon`ブランチ（No.3）に、次の4つを入れてあります。
+> `coupon`ブランチ（No.3）に、次の5つを入れてあります。
 >
 > - クーポン機能の不具合の修正（`backend/app/coupon.py`）
 > - クーポン機能の試験観点（`docs/試験観点シート.md`の9章と、回帰として直した行）
 > - クーポン機能の結合テスト（`backend/tests/integration/test_coupon.py`）
 > - No.3のデバッグレポート（`docs/デバッグレポート.md`）
+> - クーポンの次の版（使える条件）のために用意した列と、フィクスチャの引数（`backend/app/models.py`・`backend/tests/conftest.py`。判定はまだ無い）
 >
 > 切り替え方は、講座の手順書の指示に従ってください。
 
@@ -80,36 +81,33 @@ pytest --cov=app --cov-report=html
 | GET      | /products      | 商品一覧取得                             | 不要 |
 | POST     | /cart/items    | カートに商品追加                         | 要   |
 | GET      | /cart          | カート内容・小計・割引後金額取得         | 要   |
-| POST     | /cart/coupon   | クーポン適用（プレビュー。消費はしない） | 要   |
+| POST     | /cart/coupon   | クーポン適用（プレビュー）               | 要   |
 | DELETE   | /cart/coupon   | 適用中のクーポンを取り消す               | 要   |
-| POST     | /orders        | 注文確定（クーポンの再検証・消費を含む） | 要   |
+| POST     | /orders        | 注文確定（割引額を求め直して記録する）   | 要   |
 
 既存機能とクーポン機能の詳しい仕様（業務ルール・権限・データモデル・エラーなど）は [docs/基本設計書.md](docs/基本設計書.md) を参照。
 
 ## クーポン機能の実装内容
 
-`backend/app/coupon.py` に適用可否の判定と割引額の計算をまとめ、`backend/app/routers/cart.py`（プレビュー）と
+`backend/app/coupon.py` に割引額の計算をまとめ、`backend/app/routers/cart.py`（プレビュー）と
 `backend/app/routers/orders.py`（確定）の双方から呼び出しています。
 
 | 仕様                   | 実装場所                                           |
 | :--------------------- | :------------------------------------------------- |
-| 定率引き／定額引き     | `backend/app/coupon.py` `calc_discount()`          |
-| 割引の計算対象金額     | `backend/app/coupon.py` `calc_eligible_subtotal()` |
-| 有効期限・発行数上限   | `backend/app/coupon.py` `evaluate()`               |
-| 発行数の消費（原子的） | `backend/app/coupon.py` `consume()`                |
-| プレビュー             | `backend/app/routers/cart.py` `apply_coupon()`     |
-| 確定時の再検証・消費   | `backend/app/routers/orders.py` `checkout()`       |
+| 定率引き／定額引き・割引上限 | `backend/app/coupon.py` `calc_discount()`          |
+| 割引の計算のもとの金額（小計） | `backend/app/coupon.py` `calc_eligible_subtotal()` |
+| プレビューの割引額     | `backend/app/coupon.py` `evaluate()`               |
+| 確定のときの割引額     | `backend/app/coupon.py` `evaluate_for_checkout()`  |
+| プレビュー・入れ直し・取り消し | `backend/app/routers/cart.py` `apply_coupon()`・`remove_coupon()` |
+| 確定のときの記録       | `backend/app/routers/orders.py` `checkout()`       |
 
 ### 投入済みのクーポン（`python -m app.seed`）
 
-| コード    | 種別       | 値      | 割引上限 | 最低購入金額 | 対象外カテゴリ | 発行数上限  | 状態     |
-| :-------- | :--------- | :------ | :------- | :----------- | :------------- | :---------- | :------- |
-| SPRING10  | percentage | 10%     | 1,000円  | 3,000円      | なし           | 100         | 有効     |
-| FLAT500   | fixed      | 500円   | —        | 3,000円      | なし           | 100         | 有効     |
-| WELCOME5  | percentage | 5%      | —        | 0円          | なし           | **なし**    | 有効     |
-| NOACC15   | percentage | 15%     | —        | 3,000円      | accessories    | 100         | 有効     |
-| SOLDOUT   | fixed      | 1,000円 | —        | 0円          | なし           | 1（消化済） | 上限到達 |
-| EXPIRED20 | percentage | 20%     | —        | 0円          | なし           | 100         | 期限切れ |
+| コード   | 種別       | 値    | 割引上限            |
+| :------- | :--------- | :---- | :------------------ |
+| SPRING10 | percentage | 10%   | 1,000円             |
+| FLAT500  | fixed      | 500円 | —                   |
+| WELCOME5 | percentage | 5%    | **なし**（null）    |
 
 ## テストで使えるフィクスチャ
 
@@ -121,14 +119,13 @@ pytest --cov=app --cov-report=html
 | `sample_product`                         | 既存。単価1,000円・`is_sale=False` の商品                  |
 | `cart_with_items`                        | `sample_product` を4点入れた小計4,000円のカート            |
 | `sale_product`                           | 単価2,000円・`is_sale=True` の商品                         |
-| `sample_coupon`                          | SPRING10相当（定率10%・上限1,000円・最低購入3,000円）      |
-| `fixed_coupon`                           | FLAT500相当（定額500円・最低購入3,000円）                  |
-| `unlimited_coupon`                       | WELCOME5相当（定率5%・発行数上限なし）                     |
-| `exhausted_coupon`                       | SOLDOUT相当（発行数上限に到達済み）                        |
-| `expired_coupon`                         | EXPIRED20相当（有効期限切れ）                              |
+| `sample_coupon`                          | SPRING10相当（定率10%・割引上限1,000円）                   |
+| `fixed_coupon`                           | FLAT500相当（定額500円）                                   |
+| `unlimited_coupon`                       | WELCOME5相当（定率5%・割引上限なし（null））               |
 | `make_product` / `make_coupon`           | 任意の商品・クーポンを作るファクトリ（境界値の作り込み用） |
 
 `make_coupon` / `make_product` は境界値テストのデータを自分で組み立てるためのものです。
+`make_coupon` は、次の版（使える条件）のために用意した列の値も受け取ります（`min_purchase_amount`・`usage_limit`・`used_count`・`valid_from_days`・`valid_to_days`。日数は今からの日数で、`None` なら null）。判定はまだ実装していません。
 既製のフィクスチャで足りない条件（端数が出る金額など）は、これらで作ってください。
 
 ## セキュリティ演習について（No.1）

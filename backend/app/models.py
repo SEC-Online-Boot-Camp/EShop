@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, Column, DateTime, ForeignKey, Integer, String
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String
 from sqlalchemy.orm import relationship
 
 from app.database import Base
@@ -55,12 +55,6 @@ class Coupon(Base):
     type = Column(String, nullable=False)
     value = Column(Integer, nullable=False)
     max_discount_amount = Column(Integer, nullable=True)
-    min_purchase_amount = Column(Integer, default=0, nullable=False)
-    excluded_categories = Column(JSON, nullable=True)
-    usage_limit = Column(Integer, nullable=True)
-    used_count = Column(Integer, default=0, nullable=False)
-    valid_from = Column(DateTime, nullable=False)
-    valid_to = Column(DateTime, nullable=False)
 
 
 class Order(Base):

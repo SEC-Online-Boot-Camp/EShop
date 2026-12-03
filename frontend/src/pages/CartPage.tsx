@@ -94,7 +94,7 @@ export function CartPage() {
     )
   }
 
-  // 適用後にカート内容が変わって条件を満たさなくなると、コードは残ったまま割引が0になる
+  // 適用中のクーポンで割引されない（クーポンが見つからなくなったときなど）と、コードは残ったまま割引が0になる
   const couponNotEligible =
     cart.applied_coupon_code !== null && cart.discount_amount === 0
 
@@ -158,7 +158,7 @@ export function CartPage() {
             )}
             {couponNotEligible && (
               <p className="warning" role="status">
-                現在のカート内容ではクーポンの適用条件を満たしていません。
+                適用中のクーポンでは、現在のカート内容は割引されません。
                 このまま注文を確定するとエラーになります。
               </p>
             )}

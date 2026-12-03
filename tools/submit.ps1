@@ -55,7 +55,7 @@ function Invoke-GitUtf8 {
 # 1. EShop のルートを確かめる
 $root = "$(Invoke-GitUtf8 rev-parse --show-toplevel)".Trim()
 if (-not $root -or -not (Test-Path (Join-Path $root 'backend'))) {
-    Write-Host 'EShop のフォルダで実行してください（cd $HOME\EShop）。' -ForegroundColor Red
+    Write-Host 'EShop のフォルダで実行してください（cd $HOME\ai-training\EShop）。' -ForegroundColor Red
     return
 }
 $root = (Resolve-Path $root).Path
@@ -229,7 +229,7 @@ try {
     $utf8 = New-Object System.Text.UTF8Encoding($false)
     if (Test-Path $projects) {
         foreach ($d in Get-ChildItem -LiteralPath $projects -Directory -Force) {
-            # 記録のフォルダ名は、作業フォルダのパスの英数字以外を「-」にしたもの（例：C--Users-yamada-EShop）。
+            # 記録のフォルダ名は、作業フォルダのパスの英数字以外を「-」にしたもの（例：C--Users-yamada-ai-training-EShop）。
             # EShop と、その下のフォルダ（backend など）で使った分だけを集める
             if (-not ($d.Name -ieq $encoded -or $d.Name.StartsWith("$encoded-", [StringComparison]::OrdinalIgnoreCase))) { continue }
             foreach ($f in Get-ChildItem -LiteralPath $d.FullName -Recurse -File -Force) {

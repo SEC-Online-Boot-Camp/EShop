@@ -74,7 +74,7 @@ if ($dirty.Count -gt 0) {
     Write-Host "コミットしていない変更が $($dirty.Count) 件ある。zip は作っていない。" -ForegroundColor Red
     foreach ($l in ($dirty | Select-Object -First 10)) { Write-Host "  $l" -ForegroundColor Red }
     if ($dirty.Count -gt 10) { Write-Host "  …ほか $($dirty.Count - 10) 件" -ForegroundColor Red }
-    Write-Host '04-05 の手順1のコミット（すべての変更をステージして、メッセージを No.4 にしてコミット）をしてから、もう一度実行してください。' -ForegroundColor Red
+    Write-Host '04-05 の手順1のコミット（すべての変更をステージして、メッセージを「04-05 提出」にしてコミット）をしてから、もう一度実行してください。' -ForegroundColor Red
     return
 }
 Write-Host 'コミットしていない変更は無い。'

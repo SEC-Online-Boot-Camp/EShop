@@ -362,16 +362,16 @@ function Set-CheckList {
             if ($minor -ge 11 -and $minor -le 14) { Write-Mark 'OK' "3.$minor（3.11〜3.14）"; return 'OK' }
             if ($minor -ge 15) {
                 Write-Mark 'NG' "3.$minor。3.15以上では、講座で使うライブラリの一部がまだ入らない"
-                Write-Fix 'Python 3.14を、python.orgのWindows用インストーラで入れ直す。講師に申し出る'
+                Write-Fix '00-事前準備の「Pythonの確認」の手順で、winget install -e --id Python.Python.3.14 --no-upgrade を実行してPython 3.14をインストールし、PowerShellを開き直す。うまくいかないときは講師に申し出る'
                 return 'NG'
             }
             Write-Mark 'NG' "3.$minor。3.11〜3.14が要る"
-            Write-Fix '3.11〜3.14のPythonを入れる必要がある。講師に申し出る'
+            Write-Fix '3.11〜3.14のPythonが要る。00-事前準備の「Pythonの確認」の手順で、winget install -e --id Python.Python.3.14 --no-upgrade を実行してPython 3.14をインストールし、PowerShellを開き直す。うまくいかないときは講師に申し出る'
             return 'NG'
         }
         if ($text -match 'WindowsApps') { Write-Mark 'NG' 'Microsoft Store の案内用のpython（中身が無い）しか見つからない' }
         else { Write-Mark 'NG' 'pythonが見つからない、または起動できない' }
-        Write-Fix 'Pythonが入っていない。講師に申し出る'
+        Write-Fix 'Pythonがインストールされていない。00-事前準備の「Pythonの確認」の手順で、winget install -e --id Python.Python.3.14 --no-upgrade を実行してPython 3.14をインストールし、PowerShellを開き直す。うまくいかないときは講師に申し出る'
         return 'NG'
     }
 
@@ -506,7 +506,7 @@ function Set-CheckList {
         return $r
     }
 
-    New-Check -Id 'D2-2' -Group 'リポジトリ' -Title 'ブランチと作業の状態' -Ref '03-01 手順1' -Cmd {
+    New-Check -Id 'D2-2' -Group 'リポジトリ' -Title 'ブランチと作業の状態' -Ref '03-01 の1-2' -Cmd {
         $br = $script:Dx.Branch
         "ブランチ   => $(if ($br) { $br } else { '（どのブランチにもいない）' })"
         $gd = @(Invoke-DxGit rev-parse --git-dir)[0]
@@ -609,7 +609,7 @@ function Set-CheckList {
                 Write-Mark '注意' '配布された既存のテストが書き換えられている'
                 # 名前を変えた（R）ときは元のパス（行の最初のパス）を戻す
                 $paths = @($tests | ForEach-Object { @($_.Trim() -split '\s+' | Where-Object { $_ -match '^backend/tests/' })[0] })
-                Write-Fix "03-01 手順4: backend で $(Get-DxRestoreFix $paths) で戻す"
+                Write-Fix "03-01 の3-3: backend で $(Get-DxRestoreFix $paths) で戻す"
                 $r = '注意'
             }
             if ($app.Count -gt 0) {
@@ -679,7 +679,7 @@ function Set-CheckList {
         param($text)
         if ($text -match 'backendの\.venv => 無い') {
             Write-Mark 'NG' 'backend に仮想環境が無い'
-            Write-Fix '01-01 手順3: backend で python -m venv .venv を実行し、有効化して pip install -r requirements.txt'
+            Write-Fix '01-01 手順3: backend で py -3.14 -m venv .venv を実行し、有効化して pip install -r requirements.txt'
             if ($text -match 'EShop直下の\.venv => あり') {
                 Write-Host '        EShop 直下に .venv がある。backend へ移動する前に作ったもので、使わない' -ForegroundColor Yellow
             }
@@ -771,7 +771,7 @@ print("mismatch: %d" % bad)
 
     # ====================== データベース ======================
 
-    New-Check -Id 'D4-1' -Group 'データベース' -Title '初期データ（backend\ecommerce.db）' -Ref '01-01 手順4・03-01 手順2' -Cmd {
+    New-Check -Id 'D4-1' -Group 'データベース' -Title '初期データ（backend\ecommerce.db）' -Ref '01-01 手順4・03-01 の1-4' -Cmd {
         $py = Get-DxPython
         if (-not $py) { $py = (Get-Command python -ErrorAction SilentlyContinue | Select-Object -First 1).Source }
         if (-not $py) { 'python が無いため確認しない'; return }
@@ -824,7 +824,7 @@ main(sys.argv[1], split(sys.argv[2]), split(sys.argv[3]))
         param($text)
         $ex = $script:Dx.Expect
         # seed の手順はブランチで違うので期待値から引く。読めなければ両方を挙げる
-        $seed = if ($ex.Error) { '01-01 手順4・03-01 手順2 のうち、いまの段階のもの' } else { $ex.SeedStep }
+        $seed = if ($ex.Error) { '01-01 手順4・03-01 の1-4 のうち、いまの段階のもの' } else { $ex.SeedStep }
         if ($text -match 'python が無い') { Write-Mark '未確認' 'python が無い（D1-1）'; return '未確認' }
         if ($text -match 'EShop直下の ecommerce\.db => あり') {
             Write-Mark '参考' 'EShop 直下にも ecommerce.db がある。backend 以外で seed を実行したもので、使われない'
@@ -929,7 +929,7 @@ main(sys.argv[1], split(sys.argv[2]), split(sys.argv[3]))
     # ====================== テスト ======================
 
     if (-not $SkipTest) {
-        New-Check -Id 'D6-1' -Group 'テスト' -Title '配布されたテスト（pytest）' -Ref '01-01 手順4・03-01 手順2' -Cmd {
+        New-Check -Id 'D6-1' -Group 'テスト' -Title '配布されたテスト（pytest）' -Ref '01-01 手順4・03-01 の1-4' -Cmd {
             $py = Get-DxPython
             if (-not $py) { '仮想環境が無いため実行しない'; return }
             # 実行するのは配布されたテストだけ。自分で作ったテストは演習の途中では失敗してよいので、
@@ -1043,7 +1043,7 @@ main(sys.argv[1], split(sys.argv[2]), split(sys.argv[3]))
                     # 上の出力の「書き換えた既存テスト」「消えた既存テスト」の行から、戻すファイルを引く
                     $paths = @([regex]::Matches($text, '(?m)^(?:書き換えた既存テスト|消えた既存テスト)\s*=> (.+?)\s*$') |
                         ForEach-Object { $_.Groups[1].Value -split ',\s*' })
-                    Write-Fix "03-01 手順4: 書き換えた・消した既存テストを backend で $(Get-DxRestoreFix $paths) で戻す"
+                    Write-Fix "03-01 の3-3: 書き換えた・消した既存テストを backend で $(Get-DxRestoreFix $paths) で戻す"
                 } else {
                     Write-Fix '講師に申し出る（ブランチの状態を一緒に確かめる）'
                 }

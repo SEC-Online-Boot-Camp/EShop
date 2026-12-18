@@ -2,7 +2,7 @@
   "about": "tools/check-setup.ps1 が読む、このブランチの期待値。受講者は編集しない",
   "branch": "no4-start",
   "stage": "No.4",
-  "switchStep": "04-01 の手順1",
+  "switchStep": "04-01 の1-2",
   "changedCode": "keep",
   "requiredFiles": ["backend/app/coupon.py", "backend/tests/integration/test_coupon.py"],
   "requiredDocs": [],
@@ -11,11 +11,11 @@
     "orders": ["coupon_code", "discount_amount"],
     "coupons": ["min_purchase_amount", "usage_limit", "used_count", "valid_from", "valid_to"]
   },
-  "seedStep": "04-01 手順2",
+  "seedStep": "04-01 の2-2",
   "expectedTests": 79,
   "expectedTestsByLevel": {"integration": 35, "unit": 44},
   "testFailFix": [
-    "04-01 の手順1（切り替え）の操作3で、git restore --source origin/no4-start … と git commit -m \"No.4 開始\" まで行ったかを確かめる",
+    "04-01 の1-2（切り替え）の②で、git restore --source origin/no4-start … と git commit -m \"No.4 開始\" まで行ったかを確かめる",
     "直らなければ講師に申し出る"
   ]
 }
